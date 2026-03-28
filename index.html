@@ -2,1019 +2,733 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="よみAI">
-<title>よみAI — 書籍読み上げ</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Yomi">
+<meta name="theme-color" content="#0a0a0a">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.png">
+<title>Yomi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Cormorant+SC:wght@300;400&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --ink: #1a1410;
+    --ink: #0a0a0a;
     --paper: #f5f0e8;
-    --paper2: #ede8dc;
-    --gold: #b8860b;
-    --gold-light: #f0d060;
-    --red: #8b1a1a;
-    --muted: #6b5f50;
-    --border: rgba(26,20,16,0.15);
+    --paper2: #ede8df;
+    --accent: #8b1a1a;
+    --muted: #6b6560;
+    --rule: #c8c0b0;
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-  body {
-    font-family: 'Noto Serif JP', serif;
+  html, body {
+    height: 100%;
     background: var(--paper);
     color: var(--ink);
-    min-height: 100vh;
-    min-height: -webkit-fill-available;
-    overflow-x: hidden;
-  }
-
-  /* ===== SCREENS ===== */
-  .screen { display: none; flex-direction: column; min-height: 100vh; min-height: -webkit-fill-available; }
-  .screen.active { display: flex; }
-
-  /* ===== HOME ===== */
-  #home {
-    background: var(--paper);
-    position: relative;
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
     overflow: hidden;
   }
 
-  .home-pattern {
-    position: absolute;
+  /* ── SCREENS ── */
+  .screen {
+    position: fixed;
     inset: 0;
-    background-image:
-      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--border) 40px),
-      repeating-linear-gradient(90deg, transparent, transparent 39px, var(--border) 40px);
-    opacity: 0.4;
-  }
-
-  .home-content {
-    position: relative;
-    z-index: 1;
     display: flex;
     flex-direction: column;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px);
+  }
+
+  /* ── HOME SCREEN ── */
+  #homeScreen {
+    background: var(--paper);
     align-items: center;
-    justify-content: center;
-    flex: 1;
-    padding: 3rem 2rem;
-    gap: 2.5rem;
+    justify-content: space-between;
+    padding: 64px 32px 48px;
   }
 
-  .brand {
+  .home-header {
     text-align: center;
+    width: 100%;
   }
 
-  .brand-kana {
-    font-size: 13px;
-    letter-spacing: 0.3em;
-    color: var(--gold);
-    font-family: 'Noto Sans JP', sans-serif;
+  .home-label {
+    font-family: 'Cormorant SC', serif;
     font-weight: 300;
-    margin-bottom: 0.5rem;
+    font-size: 10px;
+    letter-spacing: 0.35em;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 12px;
   }
 
-  .brand-title {
-    font-size: 3rem;
+  .home-title {
+    font-family: 'Cormorant Garamond', serif;
     font-weight: 300;
-    letter-spacing: 0.15em;
+    font-size: 72px;
     line-height: 1;
+    letter-spacing: -0.02em;
     color: var(--ink);
   }
 
-  .brand-title span {
-    color: var(--gold);
+  .home-rule {
+    width: 1px;
+    height: 48px;
+    background: var(--rule);
+    margin: 24px auto 0;
   }
 
-  .brand-sub {
-    margin-top: 0.75rem;
-    font-size: 12px;
-    font-family: 'Noto Sans JP', sans-serif;
+  .home-subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
     font-weight: 300;
+    font-size: 13px;
     color: var(--muted);
-    letter-spacing: 0.2em;
+    margin-top: 16px;
+    letter-spacing: 0.05em;
   }
 
-  .seal {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    border: 2px solid var(--gold);
+  .home-actions {
+    width: 100%;
     display: flex;
-    align-items: center;
-    justify-content: center;
     flex-direction: column;
-    background: rgba(184,134,11,0.05);
+    gap: 12px;
   }
 
-  .seal-text {
-    font-size: 22px;
-    line-height: 1;
-    color: var(--gold);
-  }
-
-  .btn-main {
+  .btn-primary {
+    width: 100%;
+    padding: 18px;
     background: var(--ink);
     color: var(--paper);
     border: none;
-    border-radius: 4px;
-    padding: 1.1rem 3rem;
-    font-family: 'Noto Serif JP', serif;
-    font-size: 1rem;
-    font-weight: 400;
-    letter-spacing: 0.2em;
-    cursor: pointer;
-    transition: all 0.2s;
-    width: 100%;
-    max-width: 280px;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .btn-main::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: var(--gold);
-  }
-
-  .btn-main:active { transform: scale(0.98); opacity: 0.9; }
-
-  .home-features {
-    display: flex;
-    gap: 1.5rem;
-    font-family: 'Noto Sans JP', sans-serif;
-  }
-
-  .feat {
-    text-align: center;
+    font-family: 'Cormorant SC', serif;
     font-size: 11px;
-    color: var(--muted);
-    font-weight: 300;
-    letter-spacing: 0.1em;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .feat-icon {
-    font-size: 20px;
-    margin-bottom: 2px;
-  }
-
-  /* ===== CAMERA SCREEN ===== */
-  #camera {
-    background: #0a0805;
-    color: #f5f0e8;
-  }
-
-  .camera-header {
-    display: flex;
-    align-items: center;
-    padding: 1rem 1.25rem;
-    padding-top: max(1rem, env(safe-area-inset-top));
-    border-bottom: 0.5px solid rgba(255,255,255,0.1);
-    gap: 1rem;
-    flex-shrink: 0;
-  }
-
-  .btn-back {
-    background: none;
-    border: 0.5px solid rgba(255,255,255,0.3);
-    color: #f5f0e8;
-    border-radius: 4px;
-    padding: 0.4rem 0.8rem;
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 12px;
+    letter-spacing: 0.3em;
     cursor: pointer;
-    letter-spacing: 0.1em;
-  }
-
-  .camera-title {
-    font-size: 14px;
-    font-weight: 400;
-    letter-spacing: 0.2em;
-    color: rgba(245,240,232,0.7);
-    font-family: 'Noto Sans JP', sans-serif;
-  }
-
-  .camera-preview-area {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem;
-    gap: 1.5rem;
-  }
-
-  .camera-frame {
-    width: 100%;
-    max-width: 340px;
-    aspect-ratio: 3/4;
-    border: 1px solid rgba(184,134,11,0.5);
-    border-radius: 8px;
     position: relative;
     overflow: hidden;
-    background: #1a1410;
+    transition: background 0.2s;
+  }
+  .btn-primary:active { background: #2a2a2a; }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 16px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    font-family: 'Cormorant SC', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .btn-secondary:active { border-color: var(--muted); }
+
+  /* ── CAMERA SCREEN ── */
+  #cameraScreen {
+    background: #000;
   }
 
-  .camera-frame::before,
-  .camera-frame::after {
+  #video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .camera-ui {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px 0 52px;
+    pointer-events: none;
+  }
+
+  .camera-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 0 24px;
+    pointer-events: all;
+  }
+
+  .camera-label {
+    font-family: 'Cormorant SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .camera-guide {
+    position: absolute;
+    inset: 20% 12% 28% 12%;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .camera-guide::before, .camera-guide::after {
     content: '';
     position: absolute;
-    width: 20px;
-    height: 20px;
-    border-color: var(--gold);
+    width: 20px; height: 20px;
+    border-color: rgba(255,255,255,0.7);
     border-style: solid;
-    z-index: 2;
   }
-  .camera-frame::before { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
-  .camera-frame::after  { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+  .camera-guide::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+  .camera-guide::after  { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
 
-  #videoEl {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  #capturedImg {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: none;
-  }
-
-  .camera-hint {
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 12px;
-    color: rgba(245,240,232,0.5);
-    text-align: center;
-    letter-spacing: 0.15em;
-    font-weight: 300;
-  }
-
-  .camera-controls {
-    padding: 1.25rem 1.5rem;
-    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
-    display: flex;
-    gap: 1rem;
-    flex-shrink: 0;
-    justify-content: center;
-  }
-
-  .btn-shutter {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    background: none;
-    border: 3px solid var(--gold);
-    cursor: pointer;
+  .camera-bottom {
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
-    flex-shrink: 0;
+    padding: 0 24px;
+    pointer-events: all;
   }
 
-  .btn-shutter::after {
-    content: '';
-    width: 56px;
-    height: 56px;
+  .shutter {
+    width: 68px; height: 68px;
     border-radius: 50%;
-    background: var(--gold);
-    transition: all 0.15s;
-  }
-
-  .btn-shutter:active::after { transform: scale(0.9); }
-
-  .btn-upload {
-    background: rgba(245,240,232,0.08);
-    border: 0.5px solid rgba(245,240,232,0.2);
-    color: #f5f0e8;
-    border-radius: 8px;
-    padding: 0 1.25rem;
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 13px;
+    border: 2px solid rgba(255,255,255,0.8);
+    background: transparent;
     cursor: pointer;
-    letter-spacing: 0.1em;
-    font-weight: 300;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
   }
+  .shutter::after {
+    content: '';
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: white;
+    transition: transform 0.1s;
+  }
+  .shutter:active::after { transform: scale(0.9); }
 
-  #fileInput { display: none; }
+  .btn-icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-icon svg { display: block; }
 
-  /* ===== PROCESSING ===== */
-  #processing {
+  #canvas { display: none; }
+
+  /* ── PROCESSING SCREEN ── */
+  #processingScreen {
     background: var(--paper);
     align-items: center;
     justify-content: center;
-    gap: 2rem;
+    gap: 24px;
   }
 
-  .processing-preview {
-    width: 160px;
-    height: 210px;
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    position: relative;
+  .processing-spinner {
+    width: 1px;
+    height: 64px;
+    background: var(--rule);
+    animation: pulse-line 1.4s ease-in-out infinite;
   }
-
-  .processing-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .scan-line {
-    position: absolute;
-    left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--gold), transparent);
-    animation: scan 2s ease-in-out infinite;
-    top: 0;
-  }
-
-  @keyframes scan {
-    0% { top: 0; opacity: 1; }
-    90% { top: 100%; opacity: 1; }
-    100% { top: 100%; opacity: 0; }
-  }
-
-  .processing-text {
-    text-align: center;
+  @keyframes pulse-line {
+    0%, 100% { height: 24px; opacity: 0.3; }
+    50% { height: 64px; opacity: 1; }
   }
 
   .processing-label {
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 11px;
+    font-family: 'Cormorant SC', serif;
+    font-size: 10px;
     letter-spacing: 0.3em;
-    color: var(--gold);
-    font-weight: 300;
-    margin-bottom: 0.5rem;
+    color: var(--muted);
   }
 
-  .processing-main {
-    font-size: 1.2rem;
-    font-weight: 300;
-    letter-spacing: 0.1em;
-    color: var(--ink);
-  }
-
-  .progress-track {
-    width: 200px;
-    height: 1px;
-    background: var(--border);
-    border-radius: 1px;
-    margin-top: 1.5rem;
-    overflow: hidden;
-  }
-
-  .progress-bar {
-    height: 100%;
-    background: var(--gold);
-    border-radius: 1px;
-    width: 0%;
-    transition: width 0.3s ease;
-  }
-
-  /* ===== READER ===== */
-  #reader {
+  /* ── READER SCREEN ── */
+  #readerScreen {
     background: var(--paper);
+    flex-direction: column;
   }
 
   .reader-header {
-    padding: 0.75rem 1.25rem;
-    padding-top: max(0.75rem, env(safe-area-inset-top));
-    border-bottom: 0.5px solid var(--border);
+    padding: 52px 24px 16px;
+    border-bottom: 1px solid var(--rule);
     display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    align-items: baseline;
+    justify-content: space-between;
     flex-shrink: 0;
   }
 
   .reader-title {
-    flex: 1;
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 11px;
-    letter-spacing: 0.2em;
-    color: var(--muted);
+    font-family: 'Cormorant SC', serif;
     font-weight: 300;
+    font-size: 10px;
+    letter-spacing: 0.35em;
+    color: var(--muted);
   }
 
-  .page-badge {
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 11px;
-    color: var(--gold);
-    letter-spacing: 0.1em;
+  .reader-page-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--muted);
   }
 
-  .text-display {
+  /* Vertical text container — scroll horizontal, RTL */
+  .text-viewport {
     flex: 1;
-    overflow-y: auto;
-    padding: 1.5rem 1.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: row-reverse; /* RTL: right column first */
+    gap: 0;
   }
 
-  .text-content {
+  .text-column {
     writing-mode: vertical-rl;
     text-orientation: mixed;
-    direction: rtl;
-    font-size: 1.05rem;
-    line-height: 2.2;
-    letter-spacing: 0.1em;
+    font-family: 'Noto Serif JP', 'Cormorant Garamond', serif;
     font-weight: 300;
+    font-size: 18px;
+    line-height: 1.8;
     color: var(--ink);
-    min-height: 100%;
     white-space: pre-wrap;
+    flex-shrink: 0;
+    max-height: 100%;
+    padding: 0 16px;
+    border-right: 1px solid var(--rule);
   }
+  .text-column:last-child { border-right: none; }
 
-  .text-content .highlight {
-    background: rgba(184,134,11,0.2);
+  /* highlight while reading */
+  .text-column .highlight {
+    background: rgba(139,26,26,0.12);
     border-radius: 2px;
   }
 
-  .text-empty {
-    text-align: center;
-    padding: 3rem 2rem;
-    color: var(--muted);
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 14px;
-    letter-spacing: 0.1em;
-    font-weight: 300;
-    writing-mode: horizontal-tb;
-  }
-
-  /* ===== PLAYER BAR ===== */
-  .player-bar {
-    border-top: 0.5px solid var(--border);
-    background: var(--paper2);
-    padding: 1rem 1.25rem;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  .reader-controls {
     flex-shrink: 0;
-  }
-
-  .speed-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-  }
-
-  .speed-label {
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 0.15em;
-    font-weight: 300;
-    white-space: nowrap;
-  }
-
-  .speed-slider {
-    flex: 1;
-    -webkit-appearance: none;
-    height: 2px;
-    background: var(--border);
-    border-radius: 1px;
-    outline: none;
-  }
-
-  .speed-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--gold);
-    cursor: pointer;
-    border: none;
-  }
-
-  .speed-val {
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 12px;
-    color: var(--gold);
-    min-width: 32px;
-    text-align: right;
-    letter-spacing: 0.05em;
+    border-top: 1px solid var(--rule);
+    background: var(--paper2);
+    padding: 16px 24px 36px;
   }
 
   .controls-row {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 1rem;
+    justify-content: space-between;
+    gap: 12px;
   }
 
-  .btn-ctrl {
+  .playback-btn {
     background: none;
-    border: 0.5px solid var(--border);
-    border-radius: 4px;
-    color: var(--ink);
-    padding: 0.5rem 1rem;
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 12px;
+    border: none;
     cursor: pointer;
-    letter-spacing: 0.1em;
-    transition: all 0.15s;
+    padding: 8px;
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    display: flex; align-items: center; justify-content: center;
   }
 
-  .btn-ctrl:active { background: var(--paper2); }
-
-  .btn-play {
-    width: 56px;
-    height: 56px;
+  .play-main {
+    width: 48px; height: 48px;
     border-radius: 50%;
     background: var(--ink);
-    border: none;
     color: var(--paper);
-    font-size: 20px;
+    border: none;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
     flex-shrink: 0;
   }
+  .play-main:active { background: #333; }
 
-  .btn-play:active { transform: scale(0.95); }
-  .btn-play.playing { background: var(--red); }
-
-  .btn-retake {
-    background: none;
-    border: 0.5px solid var(--border);
-    border-radius: 4px;
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .speed-label {
+    font-family: 'Cormorant SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.2em;
     color: var(--muted);
-    padding: 0.5rem 1rem;
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 12px;
+    min-width: 28px;
+    text-align: right;
+  }
+  .speed-slider {
+    -webkit-appearance: none;
+    width: 72px; height: 1px;
+    background: var(--rule);
+    outline: none;
     cursor: pointer;
-    letter-spacing: 0.1em;
+  }
+  .speed-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--ink);
+    cursor: pointer;
   }
 
-  /* ===== TOAST ===== */
+  .back-btn {
+    background: none;
+    border: none;
+    font-family: 'Cormorant SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px 0;
+    margin-top: 12px;
+    display: block;
+  }
+
+  /* ── TOAST ── */
   .toast {
     position: fixed;
-    bottom: 100px;
-    left: 50%;
-    transform: translateX(-50%) translateY(20px);
+    bottom: 80px; left: 50%;
+    transform: translateX(-50%) translateY(8px);
     background: var(--ink);
     color: var(--paper);
-    padding: 0.6rem 1.5rem;
-    border-radius: 4px;
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 13px;
-    letter-spacing: 0.1em;
+    padding: 10px 20px;
+    font-family: 'Cormorant SC', serif;
+    font-size: 10px;
+    letter-spacing: 0.2em;
     opacity: 0;
-    transition: all 0.3s;
-    z-index: 999;
-    white-space: nowrap;
+    transition: opacity 0.3s, transform 0.3s;
     pointer-events: none;
+    white-space: nowrap;
   }
-
   .toast.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
 
-  /* ===== LOADING OVERLAY ===== */
-  .tesseract-loading {
-    position: fixed;
-    inset: 0;
-    background: rgba(245,240,232,0.95);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 999;
-    gap: 1rem;
-  }
-
-  .tesseract-loading.hidden { display: none; }
-
-  .loading-spinner {
-    width: 40px;
-    height: 40px;
-    border: 2px solid var(--border);
-    border-top-color: var(--gold);
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-  }
-
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .loading-msg {
-    font-family: 'Noto Sans JP', sans-serif;
-    font-size: 13px;
-    color: var(--muted);
-    letter-spacing: 0.2em;
-    font-weight: 300;
-  }
+  /* ── FILE INPUT ── */
+  #fileInput { display: none; }
 </style>
 </head>
 <body>
 
-<!-- Toast -->
+<!-- HOME -->
+<div id="homeScreen" class="screen">
+  <div class="home-header">
+    <span class="home-label">Japanese Text Reader</span>
+    <div class="home-title">Yomi</div>
+    <div class="home-rule"></div>
+    <div class="home-subtitle">photograph · recognize · listen</div>
+  </div>
+  <div class="home-actions">
+    <button class="btn-primary" onclick="startCamera()">CAMERA</button>
+    <button class="btn-secondary" onclick="document.getElementById('fileInput').click()">LIBRARY</button>
+  </div>
+</div>
+
+<!-- CAMERA -->
+<div id="cameraScreen" class="screen hidden">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="canvas"></canvas>
+  <div class="camera-ui">
+    <div class="camera-top">
+      <span class="camera-label">YOMI</span>
+      <button class="btn-icon" onclick="stopCamera()">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <line x1="4" y1="4" x2="16" y2="16" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
+          <line x1="16" y1="4" x2="4" y2="16" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/>
+        </svg>
+      </button>
+    </div>
+    <div class="camera-guide"></div>
+    <div class="camera-bottom">
+      <button class="shutter" onclick="capturePhoto()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- PROCESSING -->
+<div id="processingScreen" class="screen hidden">
+  <div class="processing-spinner"></div>
+  <div class="processing-label" id="processingLabel">ANALYZING</div>
+</div>
+
+<!-- READER -->
+<div id="readerScreen" class="screen hidden">
+  <div class="reader-header">
+    <span class="reader-title">YOMI</span>
+    <span class="reader-page-num" id="pageNum">—</span>
+  </div>
+  <div class="text-viewport" id="textViewport"></div>
+  <div class="reader-controls">
+    <div class="controls-row">
+      <button class="playback-btn" onclick="skipBack()" title="戻る">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+          <polygon points="11,5 3,11 11,17" fill="currentColor"/>
+          <polygon points="19,5 11,11 19,17" fill="currentColor"/>
+        </svg>
+      </button>
+      <button class="play-main" id="playBtn" onclick="togglePlay()">
+        <svg id="playIcon" width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <polygon points="5,3 15,9 5,15" fill="white"/>
+        </svg>
+      </button>
+      <button class="playback-btn" onclick="skipForward()" title="進む">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+          <polygon points="11,5 19,11 11,17" fill="currentColor"/>
+          <polygon points="3,5 11,11 3,17" fill="currentColor"/>
+        </svg>
+      </button>
+      <div class="speed-control">
+        <input type="range" class="speed-slider" id="speedSlider"
+          min="0.5" max="2.0" step="0.25" value="1.0"
+          oninput="updateSpeed(this.value)">
+        <span class="speed-label" id="speedLabel">1.0×</span>
+      </div>
+    </div>
+    <button class="back-btn" onclick="goHome()">← NEW SCAN</button>
+  </div>
+</div>
+
+<!-- TOAST -->
 <div class="toast" id="toast"></div>
 
-<!-- Tesseract Loading Overlay -->
-<div class="tesseract-loading" id="tLoading">
-  <div class="loading-spinner"></div>
-  <div class="loading-msg">OCRエンジンを初期化中...</div>
-</div>
+<!-- FILE INPUT -->
+<input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)">
 
-<!-- Screen: Home -->
-<div class="screen active" id="home">
-  <div class="home-pattern"></div>
-  <div class="home-content">
-    <div class="seal">
-      <div class="seal-text">読</div>
-    </div>
-    <div class="brand">
-      <div class="brand-kana">YOMI AI</div>
-      <div class="brand-title">よみ<span>AI</span></div>
-      <div class="brand-sub">書籍撮影・音声読み上げ</div>
-    </div>
-    <div class="home-features">
-      <div class="feat">
-        <div class="feat-icon">📷</div>
-        <div>撮影</div>
-      </div>
-      <div class="feat">
-        <div class="feat-icon">読</div>
-        <div>縦書き対応</div>
-      </div>
-      <div class="feat">
-        <div class="feat-icon">🔊</div>
-        <div>日本語音声</div>
-      </div>
-    </div>
-    <button class="btn-main" onclick="goCamera()">撮影をはじめる</button>
-  </div>
-</div>
-
-<!-- Screen: Camera -->
-<div class="screen" id="camera">
-  <div class="camera-header">
-    <button class="btn-back" onclick="goHome()">← 戻る</button>
-    <div class="camera-title">ページを撮影</div>
-  </div>
-  <div class="camera-preview-area">
-    <div class="camera-frame">
-      <video id="videoEl" autoplay playsinline muted></video>
-      <img id="capturedImg" alt="">
-    </div>
-    <div class="camera-hint">本のページ全体が枠内に収まるように撮影してください</div>
-  </div>
-  <div class="camera-controls">
-    <button class="btn-upload" onclick="document.getElementById('fileInput').click()">ライブラリ</button>
-    <button class="btn-shutter" id="shutterBtn" onclick="capturePhoto()"></button>
-    <input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)">
-    <div style="width:80px"></div>
-  </div>
-</div>
-
-<!-- Screen: Processing -->
-<div class="screen" id="processing">
-  <div class="processing-preview">
-    <img id="processingImg" alt="">
-    <div class="scan-line"></div>
-  </div>
-  <div class="processing-text">
-    <div class="processing-label">READING</div>
-    <div class="processing-main" id="processingMsg">テキストを認識中...</div>
-    <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
-  </div>
-</div>
-
-<!-- Screen: Reader -->
-<div class="screen" id="reader">
-  <div class="reader-header">
-    <button class="btn-back" onclick="stopAndGoCamera()">← 戻る</button>
-    <div class="reader-title">認識結果</div>
-    <div class="page-badge" id="charCount">0文字</div>
-  </div>
-  <div class="text-display">
-    <div class="text-content" id="textContent"></div>
-    <div class="text-empty" id="textEmpty" style="display:none">テキストを認識できませんでした。<br>明るい場所でもう一度試してください。</div>
-  </div>
-  <div class="player-bar">
-    <div class="speed-row">
-      <span class="speed-label">速度</span>
-      <input type="range" class="speed-slider" id="speedSlider" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateSpeed(this.value)">
-      <span class="speed-val" id="speedVal">1.0×</span>
-    </div>
-    <div class="controls-row">
-      <button class="btn-retake" onclick="stopAndGoCamera()">再撮影</button>
-      <button class="btn-play" id="playBtn" onclick="togglePlay()">▶</button>
-      <button class="btn-ctrl" onclick="restartRead()">最初から</button>
-    </div>
-  </div>
-</div>
-
-<!-- Canvas for capture -->
-<canvas id="captureCanvas" style="display:none"></canvas>
-
-<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");</script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
+// ── STATE ──
 let stream = null;
-let capturedDataURL = null;
-let recognizedText = '';
+let extractedText = '';
 let utterance = null;
 let isPlaying = false;
-let speechRate = 1.0;
+let playbackRate = 1.0;
 let charIndex = 0;
-let worker = null;
-let workerReady = false;
+let sentences = [];
+let currentSentence = 0;
 
-// ===== INIT TESSERACT =====
-async function initWorker() {
-  try {
-    worker = await Tesseract.createWorker('jpn', 1, {
-      workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
-      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5/tesseract-core-simd-lstm.wasm.js',
-    });
-    workerReady = true;
-    document.getElementById('tLoading').classList.add('hidden');
-  } catch(e) {
-    document.getElementById('tLoading').innerHTML = '<div style="font-family:sans-serif;font-size:14px;color:#8b1a1a;text-align:center;padding:2rem;">OCRエンジンの読み込みに失敗しました。<br>通信環境を確認してください。</div>';
-  }
-}
-
-// ===== NAVIGATION =====
+// ── NAVIGATION ──
 function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
 }
 
 function goHome() {
-  stopSpeech();
-  stopCamera();
-  showScreen('home');
+  stopTTS();
+  showScreen('homeScreen');
 }
 
-function goCamera() {
-  showScreen('camera');
-  startCamera();
-}
-
-function stopAndGoCamera() {
-  stopSpeech();
-  showScreen('camera');
-  startCamera();
-}
-
-// ===== CAMERA =====
+// ── CAMERA ──
 async function startCamera() {
-  const video = document.getElementById('videoEl');
-  const img = document.getElementById('capturedImg');
-  img.style.display = 'none';
-  video.style.display = 'block';
-  document.getElementById('shutterBtn').style.display = '';
-
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 2560 } }
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
     });
-    video.srcObject = stream;
-  } catch(e) {
-    showToast('カメラにアクセスできません。ライブラリから画像を選んでください。');
-    document.getElementById('shutterBtn').style.display = 'none';
+    document.getElementById('video').srcObject = stream;
+    showScreen('cameraScreen');
+  } catch (e) {
+    showToast('カメラを起動できません');
   }
 }
 
 function stopCamera() {
-  if (stream) {
-    stream.getTracks().forEach(t => t.stop());
-    stream = null;
-  }
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  showScreen('homeScreen');
 }
 
 function capturePhoto() {
-  const video = document.getElementById('videoEl');
-  const canvas = document.getElementById('captureCanvas');
-  canvas.width = video.videoWidth || 1080;
-  canvas.height = video.videoHeight || 1440;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(video, 0, 0);
-  capturedDataURL = canvas.toDataURL('image/jpeg', 0.92);
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
   stopCamera();
-  startProcessing();
+  const dataURL = canvas.toDataURL('image/jpeg', 0.95);
+  processImage(dataURL);
 }
 
+// ── FILE ──
 function handleFile(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = ev => {
-    capturedDataURL = ev.target.result;
-    stopCamera();
-    startProcessing();
-  };
+  reader.onload = ev => processImage(ev.target.result);
   reader.readAsDataURL(file);
   e.target.value = '';
 }
 
-// ===== PROCESSING =====
-async function startProcessing() {
-  document.getElementById('processingImg').src = capturedDataURL;
-  showScreen('processing');
-  setProgress(0);
-
-  if (!workerReady) {
-    showToast('OCRエンジンを準備中です。しばらくお待ちください。');
-    while (!workerReady) await new Promise(r => setTimeout(r, 500));
-  }
-
-  setProgress(20);
-  updateProcessingMsg('文字を認識中...');
+// ── OCR ──
+async function processImage(src) {
+  showScreen('processingScreen');
+  setProcessingLabel('ANALYZING');
 
   try {
-    const result = await worker.recognize(capturedDataURL, {}, {
-      blocks: true,
-      hocr: false,
-      text: true,
+    // Tesseract with Japanese
+    const result = await Tesseract.recognize(src, 'jpn', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.round(m.progress * 100);
+          setProcessingLabel(pct + '%');
+        } else if (m.status === 'loading language traineddata') {
+          setProcessingLabel('LOADING');
+        }
+      }
     });
 
-    setProgress(80);
-    updateProcessingMsg('読み順を整理中...');
+    extractedText = result.data.text.trim();
+    if (!extractedText) {
+      showToast('テキストが見つかりません');
+      goHome();
+      return;
+    }
 
-    const raw = result.data.text || '';
-    recognizedText = processJapaneseText(raw);
-
-    setProgress(100);
-    await new Promise(r => setTimeout(r, 400));
-
-    showReader();
-  } catch(e) {
-    showToast('認識に失敗しました。もう一度お試しください。');
-    showScreen('camera');
-    startCamera();
+    renderReader(extractedText);
+    showScreen('readerScreen');
+  } catch (err) {
+    showToast('認識に失敗しました');
+    goHome();
   }
 }
 
-function processJapaneseText(text) {
-  // Clean up OCR artifacts, preserve Japanese text
-  return text
-    .replace(/[^\u3000-\u9fff\u30a0-\u30ff\uff00-\uffef\u4e00-\u9faf\u3400-\u4dbf！？。、「」『』（）…ー〜\n\r 　]/g, '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+function setProcessingLabel(text) {
+  document.getElementById('processingLabel').textContent = text;
 }
 
-function setProgress(v) {
-  document.getElementById('progressBar').style.width = v + '%';
-}
+// ── READER ──
+function renderReader(text) {
+  // Split into columns by line break for a natural vertical layout
+  const lines = text.split('\n').filter(l => l.trim());
+  const viewport = document.getElementById('textViewport');
+  viewport.innerHTML = '';
 
-function updateProcessingMsg(msg) {
-  document.getElementById('processingMsg').textContent = msg;
-}
-
-// ===== READER =====
-function showReader() {
-  const el = document.getElementById('textContent');
-  const empty = document.getElementById('textEmpty');
-
-  if (recognizedText.length < 5) {
-    el.innerHTML = '';
-    empty.style.display = '';
-    document.getElementById('charCount').textContent = '0文字';
-  } else {
-    el.textContent = recognizedText;
-    empty.style.display = 'none';
-    document.getElementById('charCount').textContent = recognizedText.length + '文字';
+  // Group lines into columns (~8 lines each)
+  const colSize = 8;
+  for (let i = 0; i < lines.length; i += colSize) {
+    const col = document.createElement('div');
+    col.className = 'text-column';
+    col.textContent = lines.slice(i, i + colSize).join('\n');
+    viewport.appendChild(col);
   }
 
+  document.getElementById('pageNum').textContent = lines.length + ' 行';
+  sentences = splitSentences(text);
+  currentSentence = 0;
   charIndex = 0;
-  isPlaying = false;
-  updatePlayBtn();
-  showScreen('reader');
 }
 
-// ===== SPEECH =====
+function splitSentences(text) {
+  // Split on Japanese sentence-ending punctuation
+  return text.split(/(?<=[。！？\n])/g).map(s => s.trim()).filter(Boolean);
+}
+
+// ── TTS ──
 function togglePlay() {
-  if (!recognizedText || recognizedText.length < 5) {
-    showToast('読み上げるテキストがありません');
-    return;
-  }
   if (isPlaying) {
-    pauseSpeech();
+    pauseTTS();
   } else {
-    startSpeech();
+    startTTS();
   }
 }
 
-function startSpeech() {
+function startTTS() {
+  if (!('speechSynthesis' in window)) { showToast('読み上げ非対応'); return; }
   window.speechSynthesis.cancel();
 
-  const text = recognizedText.slice(charIndex);
-  utterance = new SpeechSynthesisUtterance(text);
+  const textToRead = extractedText.slice(charIndex);
+  utterance = new SpeechSynthesisUtterance(textToRead);
   utterance.lang = 'ja-JP';
-  utterance.rate = speechRate;
+  utterance.rate = playbackRate;
   utterance.pitch = 1.0;
 
-  // Find Japanese voice
+  // Try to pick a Japanese voice
   const voices = window.speechSynthesis.getVoices();
   const jpVoice = voices.find(v => v.lang.startsWith('ja'));
   if (jpVoice) utterance.voice = jpVoice;
 
-  utterance.onboundary = (e) => {
-    if (e.name === 'word') {
-      charIndex = (recognizedText.length - text.length) + e.charIndex;
-      highlightChar(charIndex);
-    }
+  utterance.onboundary = e => {
+    if (e.name === 'sentence') charIndex += e.charIndex;
   };
 
   utterance.onend = () => {
     isPlaying = false;
     charIndex = 0;
-    updatePlayBtn();
-    clearHighlight();
+    setPlayIcon(false);
   };
 
   utterance.onerror = () => {
     isPlaying = false;
-    updatePlayBtn();
+    setPlayIcon(false);
   };
 
   window.speechSynthesis.speak(utterance);
   isPlaying = true;
-  updatePlayBtn();
+  setPlayIcon(true);
 }
 
-function pauseSpeech() {
-  window.speechSynthesis.cancel();
+function pauseTTS() {
+  window.speechSynthesis.pause();
   isPlaying = false;
-  updatePlayBtn();
-  clearHighlight();
+  setPlayIcon(false);
 }
 
-function stopSpeech() {
+function stopTTS() {
   window.speechSynthesis.cancel();
   isPlaying = false;
   charIndex = 0;
-  updatePlayBtn();
-  clearHighlight();
+  setPlayIcon(false);
 }
 
-function restartRead() {
-  stopSpeech();
-  charIndex = 0;
-  setTimeout(() => startSpeech(), 100);
+function skipBack() {
+  window.speechSynthesis.cancel();
+  charIndex = Math.max(0, charIndex - 100);
+  if (isPlaying) startTTS();
+}
+
+function skipForward() {
+  window.speechSynthesis.cancel();
+  charIndex = Math.min(extractedText.length - 1, charIndex + 100);
+  if (isPlaying) startTTS();
 }
 
 function updateSpeed(val) {
-  speechRate = parseFloat(val);
-  document.getElementById('speedVal').textContent = parseFloat(val).toFixed(1) + '×';
+  playbackRate = parseFloat(val);
+  document.getElementById('speedLabel').textContent = playbackRate.toFixed(2).replace(/\.?0+$/, '') + '×';
   if (isPlaying) {
-    pauseSpeech();
-    setTimeout(() => startSpeech(), 100);
+    pauseTTS();
+    startTTS();
   }
 }
 
-function updatePlayBtn() {
-  const btn = document.getElementById('playBtn');
-  btn.textContent = isPlaying ? '⏸' : '▶';
-  btn.classList.toggle('playing', isPlaying);
+function setPlayIcon(playing) {
+  const icon = document.getElementById('playIcon');
+  if (playing) {
+    icon.innerHTML = '<rect x="4" y="3" width="4" height="12" fill="white"/><rect x="12" y="3" width="4" height="12" fill="white"/>';
+  } else {
+    icon.innerHTML = '<polygon points="5,3 15,9 5,15" fill="white"/>';
+  }
 }
 
-function highlightChar(idx) {
-  const el = document.getElementById('textContent');
-  const text = recognizedText;
-  el.innerHTML =
-    escHtml(text.slice(0, idx)) +
-    '<span class="highlight">' + escHtml(text[idx] || '') + '</span>' +
-    escHtml(text.slice(idx + 1));
-}
-
-function clearHighlight() {
-  const el = document.getElementById('textContent');
-  el.textContent = recognizedText;
-}
-
-function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-// ===== TOAST =====
+// ── TOAST ──
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 3000);
+  setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-// ===== BOOT =====
-window.speechSynthesis.getVoices(); // preload
-initWorker();
+// ── INIT ──
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.getVoices(); // preload
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
 </script>
 </body>
 </html>
