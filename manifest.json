@@ -1,0 +1,23 @@
+{
+  "name": "よみAI — 書籍読み上げ",
+  "short_name": "よみAI",
+  "description": "書籍を撮影して日本語音声で読み上げるアプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f0e8",
+  "theme_color": "#1a1410",
+  "orientation": "portrait",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
